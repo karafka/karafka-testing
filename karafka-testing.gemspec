@@ -15,7 +15,7 @@ Gem::Specification.new do |spec|
   spec.description = "Library which provides helpers for easier Karafka consumers tests"
   spec.homepage = "https://karafka.io"
   spec.license = "MIT"
-  spec.files = `git ls-files -z`.split("\x0").reject { |f| f.match(%r{^(test)/}) }
+  spec.files = `git ls-files -z lib CHANGELOG.md MIT-LICENSE README.md`.split("\x0")
   spec.executables = spec.files.grep(%r{^bin/}) { |f| File.basename(f) }
   spec.require_paths = %w[lib]
 
