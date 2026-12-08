@@ -120,6 +120,44 @@ describe_current do
     end
   end
 
+  describe ".karafka_consumer_for_message?" do
+    let(:consumer) { Karafka::BaseConsumer.new }
+    let(:topic) { stub(name: "test_topic", consumer_group: stub(name: "test_group")) }
+
+    before do
+      stub_const("Karafka::BaseConsumer", Class.new)
+      consumer.stubs(:topic).returns(topic)
+    end
+
+    def for_message?(target, message)
+      Karafka::Testing::Helpers.karafka_consumer_for_message?(target, message)
+    end
+
+    it "returns true when the topic matches and there is no consumer group" do
+      assert for_message?(consumer, { topic: "test_topic" })
+    end
+
+    it "returns true when the topic and the consumer group match" do
+      assert for_message?(consumer, { topic: "test_topic", consumer_group: :test_group })
+    end
+
+    it "returns false when the consumer group differs" do
+      refute for_message?(consumer, { topic: "test_topic", consumer_group: "other_group" })
+    end
+
+    it "returns false when the topic differs" do
+      refute for_message?(consumer, { topic: "other_topic", consumer_group: "test_group" })
+    end
+
+    it "returns false when the consumer is not a Karafka consumer" do
+      refute for_message?("not a consumer", { topic: "test_topic" })
+    end
+
+    it "returns false when there is no consumer" do
+      refute for_message?(nil, { topic: "test_topic" })
+    end
+  end
+
   describe ".karafka_build_coordinator" do
     let(:topic) { stub_everything("Topic") }
     let(:topics) { stub_everything("Topics") }

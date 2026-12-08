@@ -126,7 +126,7 @@ module Karafka
             _karafka_resolve_subject_consumer
           end
 
-          consumer_obj = if _karafka_consumer_for_message?(spec_consumer, message)
+          consumer_obj = if Testing::Helpers.karafka_consumer_for_message?(spec_consumer, message)
             spec_consumer
           else
             _karafka_find_consumer_for_message(message)
@@ -338,20 +338,6 @@ module Karafka
           return nil unless candidate.coordinator
 
           candidate.topic&.name ? candidate : nil
-        end
-
-        # Checks if the message targets a given consumer. Users may want to test other things
-        # (models producing messages for example) and in their case consumer will not be a consumer
-        #
-        # @param consumer_obj [Object] consumer reference
-        # @param message [Hash] the message being routed
-        # @return [Boolean] true if the message targets this consumer
-        def _karafka_consumer_for_message?(consumer_obj, message)
-          return false unless consumer_obj.is_a?(Karafka::BaseConsumer)
-          return false unless message[:topic] == consumer_obj.topic.name
-
-          !message[:consumer_group] ||
-            message[:consumer_group].to_s == consumer_obj.topic.consumer_group.name
         end
 
         # Finds a consumer for the given message with backward-compatible fallback
