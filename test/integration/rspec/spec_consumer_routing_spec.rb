@@ -54,6 +54,42 @@ RSpec.describe ForwardingConsumer do
     end
   end
 
+  context "with subject(:consumer) that produces for each message" do
+    subject(:consumer) { karafka.consumer_for(:per_message_forwarding_topic) }
+
+    it "delivers what the subject produces to the consumer of that topic" do
+      target
+      karafka.produce('{"n":1}')
+      karafka.produce('{"n":2}')
+
+      consuming = Thread.new { consumer.consume }
+      finished = consuming.join(5)
+      consuming.kill
+
+      expect(finished).to eq(consuming)
+      expect(target.messages.map(&:payload)).to eq([{ "n" => 1 }, { "n" => 2 }])
+      expect(consumer.messages.map(&:payload)).to eq([{ "n" => 1 }, { "n" => 2 }])
+      expect(karafka.consumer_messages.size).to eq(4)
+    end
+  end
+
+  context "without a spec consumer" do
+    let(:router) { karafka.consumer_for(:per_message_forwarding_topic) }
+
+    it "delivers what a consumer produces for each message to the consumer of that topic" do
+      router
+      target
+      karafka.produce('{"n":1}', topic: "per_message_forwarding_topic")
+
+      consuming = Thread.new { router.consume }
+      finished = consuming.join(5)
+      consuming.kill
+
+      expect(finished).to eq(consuming)
+      expect(target.messages.map(&:payload)).to eq([{ "n" => 1 }])
+    end
+  end
+
   context "with subject(:consumer) of a topic in many consumer groups" do
     subject(:consumer) { karafka.consumer_for(:test_topic, :test_group) }
 

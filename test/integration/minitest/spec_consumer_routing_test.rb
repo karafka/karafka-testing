@@ -64,4 +64,20 @@ class SpecConsumerRoutingTest < Minitest::Test
 
     assert_equal [{ "n" => 1 }], @target.messages.map(&:payload)
   end
+
+  def test_delivers_what_consumer_produces_for_each_message_to_consumer_of_that_topic
+    @consumer = @karafka.consumer_for(:per_message_forwarding_topic)
+    @karafka.produce('{"n":1}')
+    @karafka.produce('{"n":2}')
+
+    consuming = Thread.new { @consumer.consume }
+    finished = consuming.join(5)
+    consuming.kill
+
+    assert_equal consuming, finished
+    payloads = [{ "n" => 1 }, { "n" => 2 }]
+
+    assert_equal [payloads, payloads], [@target, @consumer].map { |c| c.messages.map(&:payload) }
+    assert_equal 4, @karafka.consumer_messages.size
+  end
 end

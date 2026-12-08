@@ -297,18 +297,12 @@ module Karafka
             if batches.empty?
               batches[consumer_obj] = @_karafka_consumer_messages
             else
-              first_consumer, first_batch = batches.first
+              first_batch = batches.values.first
 
+              # The first consumer keeps the buffer as its batch, as it may be iterating its
+              # messages while it produces to the next one, and the buffer moves to a copy
               if first_batch.equal?(@_karafka_consumer_messages)
-                own_batch = first_batch.dup
-                batches[first_consumer] = own_batch
-
-                if first_consumer.messages
-                  first_consumer.messages = Karafka::Messages::Messages.new(
-                    own_batch,
-                    first_consumer.messages.metadata
-                  )
-                end
+                @_karafka_consumer_messages = first_batch.dup
               end
 
               batches[consumer_obj] = []

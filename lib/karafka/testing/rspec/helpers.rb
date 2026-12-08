@@ -32,10 +32,6 @@ module Karafka
             # RSpec local reference to Karafka proxy that allows us to build the consumer instance
             base.let(:karafka) { Karafka::Testing::RSpec::Proxy.new(self) }
 
-            # Messages that are targeted to the consumer
-            # You can produce many messages from Karafka during specs and not all should go to the
-            # consumer for processing. This buffer holds only those that should go to consumer
-            base.let(:_karafka_consumer_messages) { [] }
             # Consumer fake client to mock communication with Kafka
             base.let(:_karafka_consumer_client) { Karafka::Testing::SpecConsumerClient.new }
             # Producer fake client to mock communication with Kafka
@@ -49,7 +45,10 @@ module Karafka
             end
 
             base.prepend_before do
-              _karafka_consumer_messages.clear
+              # Messages that are targeted to the consumer
+              # You can produce many messages from Karafka during specs and not all should go to
+              # the consumer for processing. This buffer holds only those that should go to consumer
+              @_karafka_consumer_messages = []
               _karafka_producer_client.reset
               @_karafka_consumer_mappings = {}
 
@@ -235,6 +234,11 @@ module Karafka
           _karafka_producer_client.messages
         end
 
+        # @return [Array<Karafka::Messages::Message>] messages produced to the consumers
+        def _karafka_consumer_messages
+          @_karafka_consumer_messages
+        end
+
         # @return [Array<Hash>] pauses requested by the consumers
         def _karafka_pauses
           _karafka_consumer_client.pauses
@@ -297,18 +301,12 @@ module Karafka
             if batches.empty?
               batches[consumer_obj] = _karafka_consumer_messages
             else
-              first_consumer, first_batch = batches.first
+              first_batch = batches.values.first
 
+              # The first consumer keeps the buffer as its batch, as it may be iterating its
+              # messages while it produces to the next one, and the buffer moves to a copy
               if first_batch.equal?(_karafka_consumer_messages)
-                own_batch = first_batch.dup
-                batches[first_consumer] = own_batch
-
-                if first_consumer.messages
-                  first_consumer.messages = Karafka::Messages::Messages.new(
-                    own_batch,
-                    first_consumer.messages.metadata
-                  )
-                end
+                @_karafka_consumer_messages = first_batch.dup
               end
 
               batches[consumer_obj] = []
