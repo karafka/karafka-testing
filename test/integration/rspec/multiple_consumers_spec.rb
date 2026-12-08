@@ -105,4 +105,19 @@ RSpec.describe "multiple consumers in one example" do
     expect(consumer1.messages.map(&:offset)).to eq([100, 1])
     expect(consumer2.messages.map(&:offset)).to eq([0, 50])
   end
+
+  it "keeps the messages of all consumers in consumer_messages with three consumers" do
+    consumer1 = karafka.consumer_for(:test_topic, :test_group)
+    consumer2 = karafka.consumer_for(:test_topic, :secondary_group)
+    consumer3 = karafka.consumer_for(:other_topic)
+
+    karafka.produce_to(consumer1, '{"x":1}')
+    karafka.produce_to(consumer2, '{"x":2}')
+    karafka.produce_to(consumer3, '{"x":3}')
+
+    expect(karafka.consumer_messages.map(&:payload)).to eq([{ "x" => 1 }, { "x" => 2 }, { "x" => 3 }])
+    expect(consumer1.messages.map(&:payload)).to eq([{ "x" => 1 }])
+    expect(consumer2.messages.map(&:payload)).to eq([{ "x" => 2 }])
+    expect(consumer3.messages.map(&:payload)).to eq([{ "x" => 3 }])
+  end
 end
