@@ -127,25 +127,13 @@ module Karafka
         # @example Send a json message to consumer and simulate, that it is partition 6
         #   @karafka.produce({ 'hello' => 'world' }.to_json, partition: 6)
         def _karafka_add_message_to_consumer_if_needed(message)
-          consumer_obj = if message[:consumer_group]
-            _karafka_find_consumer_for_message(message)
-          elsif defined?(@consumer)
+          consumer_obj = if Testing::Helpers.karafka_consumer_for_message?(@consumer, message)
             @consumer
           else
             _karafka_find_consumer_for_message(message)
           end
           # Consumer needs to be defined in order to pass messages to it
-          return unless defined?(consumer_obj)
-          # We're interested in adding message to consumer only when it is a Karafka consumer
-          # Users may want to test other things (models producing messages for example) and in
-          # their case consumer will not be a consumer
-          return unless consumer_obj.is_a?(Karafka::BaseConsumer)
-          # We target to the consumer only messages that were produced to it, since specs may also
-          # produce other messages targeting other topics
-          return unless message[:topic] == consumer_obj.topic.name
-          # If consumer_group is explicitly specified, verify it matches
-          return if message[:consumer_group] &&
-            message[:consumer_group].to_s != consumer_obj.topic.consumer_group.name
+          return unless consumer_obj
 
           batch = _karafka_consumer_batch(consumer_obj)
 
@@ -309,18 +297,12 @@ module Karafka
             if batches.empty?
               batches[consumer_obj] = @_karafka_consumer_messages
             else
-              first_consumer, first_batch = batches.first
+              first_batch = batches.values.first
 
+              # The first consumer keeps the buffer as its batch, as it may be iterating its
+              # messages while it produces to the next one, and the buffer moves to a copy
               if first_batch.equal?(@_karafka_consumer_messages)
-                own_batch = first_batch.dup
-                batches[first_consumer] = own_batch
-
-                if first_consumer.messages
-                  first_consumer.messages = Karafka::Messages::Messages.new(
-                    own_batch,
-                    first_consumer.messages.metadata
-                  )
-                end
+                @_karafka_consumer_messages = first_batch.dup
               end
 
               batches[consumer_obj] = []

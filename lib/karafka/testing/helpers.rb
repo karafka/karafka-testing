@@ -36,6 +36,20 @@ module Karafka
           candidate_topics.uniq { |topic| topic.subscription_group.name }
         end
 
+        # Checks if the message targets a given consumer. Users may want to test other things
+        # (models producing messages for example) and in their case consumer will not be a consumer
+        #
+        # @param consumer [Object] consumer reference
+        # @param message [Hash] the message being routed
+        # @return [Boolean] true if the message targets this consumer
+        def karafka_consumer_for_message?(consumer, message)
+          return false unless consumer.is_a?(Karafka::BaseConsumer)
+          return false unless message[:topic] == consumer.topic.name
+
+          !message[:consumer_group] ||
+            message[:consumer_group].to_s == consumer.topic.consumer_group.name
+        end
+
         # Builds a coordinator for given topic partition, as a consumer gets in a real run
         #
         # @param topic [Karafka::Routing::Topic] topic of the consumer

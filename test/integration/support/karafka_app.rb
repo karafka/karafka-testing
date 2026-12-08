@@ -22,6 +22,14 @@ Karafka::App.routes.draw do
     consumer MarkingConsumer
   end
 
+  topic :forwarding_topic do
+    consumer ForwardingConsumer
+  end
+
+  topic :per_message_forwarding_topic do
+    consumer PerMessageForwardingConsumer
+  end
+
   consumer_group :secondary_group do
     topic :test_topic do
       consumer OtherConsumer

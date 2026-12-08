@@ -122,4 +122,17 @@ class MultipleConsumersTest < Minitest::Test
     assert_equal [100, 1], consumer1.messages.map(&:offset)
     assert_equal [0, 50], consumer2.messages.map(&:offset)
   end
+
+  def test_keeps_the_messages_of_all_consumers_in_consumer_messages_with_three_consumers
+    consumers = [
+      @karafka.consumer_for(:test_topic, :test_group),
+      @karafka.consumer_for(:test_topic, :secondary_group),
+      @karafka.consumer_for(:other_topic)
+    ]
+
+    consumers.each_with_index { |consumer, i| @karafka.produce_to(consumer, { "x" => i }.to_json) }
+
+    assert_equal [0, 1, 2], @karafka.consumer_messages.map { |m| m.payload["x"] }
+    assert_equal [[0], [1], [2]], consumers.map { |c| c.messages.map { |m| m.payload["x"] } }
+  end
 end
