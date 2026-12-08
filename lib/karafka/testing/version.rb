@@ -3,6 +3,6 @@
 module Karafka
   module Testing
     # Current version of gem. It should match Karafka framework version
-    VERSION = "2.6.5"
+    VERSION = "2.6.6"
   end
 end

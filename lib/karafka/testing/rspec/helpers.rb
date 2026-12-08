@@ -121,25 +121,19 @@ module Karafka
         #     karafka.produce({ 'hello' => 'world' }.to_json, partition: 6)
         #   end
         def _karafka_add_message_to_consumer_if_needed(message)
-          consumer_obj = if defined?(consumer)
+          spec_consumer = if defined?(consumer)
             consumer
           elsif _karafka_described_class_consumer?
-            _karafka_resolve_subject_consumer || _karafka_find_consumer_for_message(message)
+            _karafka_resolve_subject_consumer
+          end
+
+          consumer_obj = if _karafka_consumer_for_message?(spec_consumer, message)
+            spec_consumer
           else
             _karafka_find_consumer_for_message(message)
           end
           # Consumer needs to be defined in order to pass messages to it
           return unless consumer_obj
-          # We're interested in adding message to consumer only when it is a Karafka consumer
-          # Users may want to test other things (models producing messages for example) and in
-          # their case consumer will not be a consumer
-          return unless consumer_obj.is_a?(Karafka::BaseConsumer)
-          # We target to the consumer only messages that were produced to it, since specs may also
-          # produce other messages targeting other topics
-          return unless message[:topic] == consumer_obj.topic.name
-          # If consumer_group is explicitly specified, verify it matches
-          return if message[:consumer_group] &&
-            message[:consumer_group].to_s != consumer_obj.topic.consumer_group.name
 
           batch = _karafka_consumer_batch(consumer_obj)
 
@@ -346,6 +340,20 @@ module Karafka
           return nil unless candidate.coordinator
 
           candidate.topic&.name ? candidate : nil
+        end
+
+        # Checks if the message targets a given consumer. Users may want to test other things
+        # (models producing messages for example) and in their case consumer will not be a consumer
+        #
+        # @param consumer_obj [Object] consumer reference
+        # @param message [Hash] the message being routed
+        # @return [Boolean] true if the message targets this consumer
+        def _karafka_consumer_for_message?(consumer_obj, message)
+          return false unless consumer_obj.is_a?(Karafka::BaseConsumer)
+          return false unless message[:topic] == consumer_obj.topic.name
+
+          !message[:consumer_group] ||
+            message[:consumer_group].to_s == consumer_obj.topic.consumer_group.name
         end
 
         # Finds a consumer for the given message with backward-compatible fallback
