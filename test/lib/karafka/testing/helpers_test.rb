@@ -129,8 +129,8 @@ describe_current do
       consumer.stubs(:topic).returns(topic)
     end
 
-    def for_message?(target, karafka_message)
-      Karafka::Testing::Helpers.karafka_consumer_for_message?(target, karafka_message)
+    def for_message?(target, message)
+      Karafka::Testing::Helpers.karafka_consumer_for_message?(target, message)
     end
 
     it "returns true when the topic matches and there is no consumer group" do
