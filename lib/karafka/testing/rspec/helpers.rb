@@ -5,6 +5,7 @@ require "karafka/testing"
 require "karafka/testing/errors"
 require "karafka/testing/helpers"
 require "karafka/testing/spec_consumer_client"
+require "karafka/testing/spec_consumer_consume"
 require "karafka/testing/spec_consumer_resume"
 require "karafka/testing/pro/injector"
 require "karafka/testing/spec_producer_client"
@@ -156,9 +157,13 @@ module Karafka
           )
           metadata[:message] = karafka_message
 
-          # Add this message to previously produced messages
-          _karafka_consumer_messages << karafka_message
-          batch << karafka_message unless batch.equal?(_karafka_consumer_messages)
+          batch, @_karafka_consumer_messages = Testing::Helpers.karafka_batch_attach(
+            consumer_obj,
+            batch,
+            _karafka_consumer_messages,
+            karafka_message
+          )
+          @_karafka_consumer_batches[consumer_obj] = batch
 
           # A real batch never mixes partitions, so the first message of this consumer decides
           # the partition
@@ -396,6 +401,7 @@ module Karafka
           expansions = processing_cfg.consumer_groups.expansions_selector.find(topic)
           expansions.each { |expansion| consumer.singleton_class.include(expansion) }
           consumer.singleton_class.prepend(Testing::SpecConsumerResume)
+          consumer.singleton_class.prepend(Testing::SpecConsumerConsume)
           Testing::Pro::Injector.inject(consumer, topic)
 
           @_karafka_consumer_mappings[topic.id] = consumer

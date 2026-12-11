@@ -129,8 +129,8 @@ describe_current do
       consumer.stubs(:topic).returns(topic)
     end
 
-    def for_message?(target, message)
-      Karafka::Testing::Helpers.karafka_consumer_for_message?(target, message)
+    def for_message?(target, karafka_message)
+      Karafka::Testing::Helpers.karafka_consumer_for_message?(target, karafka_message)
     end
 
     it "returns true when the topic matches and there is no consumer group" do
@@ -179,6 +179,71 @@ describe_current do
       result = Karafka::Testing::Helpers.karafka_build_coordinator(topic, 3)
 
       assert_same coordinator, result
+    end
+  end
+
+  describe ".karafka_batch_attach" do
+    let(:consumer_obj) { stub_everything("Consumer") }
+    let(:karafka_message) { "msg" }
+
+    context "when the consumer is not consuming" do
+      before { consumer_obj.stubs(:_karafka_batch_state).returns(nil) }
+
+      it "appends to the batch and to the buffer" do
+        batch = []
+        buffer = []
+
+        result_batch, result_buffer =
+          Karafka::Testing::Helpers.karafka_batch_attach(consumer_obj, batch, buffer, karafka_message)
+
+        assert_same batch, result_batch
+        assert_same buffer, result_buffer
+        assert_equal [karafka_message], batch
+        assert_equal [karafka_message], buffer
+      end
+
+      it "appends once when the batch is the buffer" do
+        buffer = []
+
+        result_batch, result_buffer =
+          Karafka::Testing::Helpers.karafka_batch_attach(consumer_obj, buffer, buffer, karafka_message)
+
+        assert_same buffer, result_batch
+        assert_same buffer, result_buffer
+        assert_equal [karafka_message], buffer
+      end
+    end
+
+    context "when the consumer is consuming" do
+      before { consumer_obj.stubs(:_karafka_batch_state).returns(:consuming) }
+
+      it "detaches the batch from the buffer with a copy" do
+        buffer = ["old"]
+        consumer_obj.expects(:_karafka_batch_state=).with(:detached)
+
+        result_batch, result_buffer =
+          Karafka::Testing::Helpers.karafka_batch_attach(consumer_obj, buffer, buffer, karafka_message)
+
+        refute_same buffer, result_batch
+        assert_same result_batch, result_buffer
+        assert_equal ["old"], buffer
+        assert_equal ["old", karafka_message], result_batch
+      end
+
+      it "detaches the batch and appends to the buffer when they are separate" do
+        batch = ["old"]
+        buffer = []
+        consumer_obj.expects(:_karafka_batch_state=).with(:detached)
+
+        result_batch, result_buffer =
+          Karafka::Testing::Helpers.karafka_batch_attach(consumer_obj, batch, buffer, karafka_message)
+
+        refute_same batch, result_batch
+        assert_same buffer, result_buffer
+        assert_equal ["old"], batch
+        assert_equal ["old", karafka_message], result_batch
+        assert_equal [karafka_message], buffer
+      end
     end
   end
 end
