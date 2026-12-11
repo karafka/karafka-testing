@@ -60,8 +60,11 @@ module Karafka
         # @param buffer [Array<Karafka::Messages::Message>] messages delivered to all consumers
         # @param karafka_message [Karafka::Messages::Message] message to deliver
         # @return [Array<Array>] the batch and the buffer the caller needs to keep
+        # @note Only a consumer carrying `SpecConsumerConsume` can be inside `#consume`.
+        #   Hand-configured consumers without the module are delivered to as if outside it.
         def karafka_batch_attach(consumer_obj, batch, buffer, karafka_message)
-          if consumer_obj._karafka_batch_state == :consuming
+          if consumer_obj.is_a?(SpecConsumerConsume) &&
+              consumer_obj._karafka_batch_state == :consuming
             detached = batch.dup
             if batch.equal?(buffer)
               buffer = detached

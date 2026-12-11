@@ -183,12 +183,14 @@ describe_current do
   end
 
   describe ".karafka_batch_attach" do
-    let(:consumer_obj) { stub_everything("Consumer") }
     let(:karafka_message) { "msg" }
+    let(:consumer_obj) do
+      consumer_class = Class.new
+      consumer_class.prepend(Karafka::Testing::SpecConsumerConsume)
+      consumer_class.new
+    end
 
     context "when the consumer is not consuming" do
-      before { consumer_obj.stubs(:_karafka_batch_state).returns(nil) }
-
       it "appends to the batch and to the buffer" do
         batch = []
         buffer = []
@@ -215,15 +217,15 @@ describe_current do
     end
 
     context "when the consumer is consuming" do
-      before { consumer_obj.stubs(:_karafka_batch_state).returns(:consuming) }
+      before { consumer_obj._karafka_batch_state = :consuming }
 
       it "detaches the batch from the buffer with a copy" do
         buffer = ["old"]
-        consumer_obj.expects(:_karafka_batch_state=).with(:detached)
 
         result_batch, result_buffer =
           Karafka::Testing::Helpers.karafka_batch_attach(consumer_obj, buffer, buffer, karafka_message)
 
+        assert_equal :detached, consumer_obj._karafka_batch_state
         refute_same buffer, result_batch
         assert_same result_batch, result_buffer
         assert_equal ["old"], buffer
@@ -233,15 +235,32 @@ describe_current do
       it "detaches the batch and appends to the buffer when they are separate" do
         batch = ["old"]
         buffer = []
-        consumer_obj.expects(:_karafka_batch_state=).with(:detached)
 
         result_batch, result_buffer =
           Karafka::Testing::Helpers.karafka_batch_attach(consumer_obj, batch, buffer, karafka_message)
 
+        assert_equal :detached, consumer_obj._karafka_batch_state
         refute_same batch, result_batch
         assert_same buffer, result_buffer
         assert_equal ["old"], batch
         assert_equal ["old", karafka_message], result_batch
+        assert_equal [karafka_message], buffer
+      end
+    end
+
+    context "when the consumer does not have the consume module" do
+      let(:consumer_obj) { Object.new }
+
+      it "delivers without reading the batch state" do
+        batch = []
+        buffer = []
+
+        result_batch, result_buffer =
+          Karafka::Testing::Helpers.karafka_batch_attach(consumer_obj, batch, buffer, karafka_message)
+
+        assert_same batch, result_batch
+        assert_same buffer, result_buffer
+        assert_equal [karafka_message], batch
         assert_equal [karafka_message], buffer
       end
     end
