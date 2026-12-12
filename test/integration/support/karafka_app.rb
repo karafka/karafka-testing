@@ -30,6 +30,14 @@ Karafka::App.routes.draw do
     consumer PerMessageForwardingConsumer
   end
 
+  topic :self_producing_topic do
+    consumer SelfProducingConsumer
+  end
+
+  topic :post_loop_producing_topic do
+    consumer PostLoopProducingConsumer
+  end
+
   consumer_group :secondary_group do
     topic :test_topic do
       consumer OtherConsumer

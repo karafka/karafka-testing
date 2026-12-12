@@ -111,3 +111,25 @@ RSpec.describe "non-consumer context" do
     expect(consumer.messages.size).to eq(1)
   end
 end
+
+# Guard: a hand-configured subject consumer that does not carry the testing consume
+# module must still get its messages
+RSpec.describe OtherConsumer, "with a hand-configured subject" do
+  include Karafka::Testing::RSpec::Helpers
+
+  subject(:consumer) do
+    routing_topic = Karafka::Testing::Helpers
+      .karafka_consumer_find_candidate_topics("other_topic", nil)
+      .first
+
+    OtherConsumer.new.tap do |consumer|
+      consumer.coordinator = Karafka::Testing::Helpers.karafka_build_coordinator(routing_topic, 0)
+      consumer.client = Karafka::Testing::SpecConsumerClient.new
+    end
+  end
+
+  it "delivers a message to it" do
+    karafka.produce('{"x":1}')
+    expect(consumer.messages.map(&:raw_payload)).to eq(['{"x":1}'])
+  end
+end

@@ -106,6 +106,20 @@ class ProduceTest < Minitest::Test
     assert_equal 2, @consumer.partition
     assert_equal [2, 7], @consumer.messages.map(&:partition)
   end
+
+  def test_delivers_message_to_hand_configured_consumer
+    routing_topic = Karafka::Testing::Helpers
+      .karafka_consumer_find_candidate_topics("other_topic", nil)
+      .first
+    @consumer = OtherConsumer.new.tap do |consumer|
+      consumer.coordinator = Karafka::Testing::Helpers.karafka_build_coordinator(routing_topic, 0)
+      consumer.client = Karafka::Testing::SpecConsumerClient.new
+    end
+
+    @karafka.produce('{"msg":"hello"}')
+
+    assert_equal 1, @consumer.messages.size
+  end
 end
 
 # When no topic can be resolved, `produce` should raise a dedicated error instead of passing

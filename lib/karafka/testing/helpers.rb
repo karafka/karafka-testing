@@ -50,6 +50,39 @@ module Karafka
             message[:consumer_group].to_s == consumer.topic.consumer_group.name
         end
 
+        # Delivers a built message to the batch of a consumer. A consumer producing to its
+        # own topic from inside `consume` must not extend the batch it is iterating, as a
+        # real batch never grows during `consume`: the first such message detaches the batch
+        # from the array being iterated with one copy, later ones append to the copy.
+        #
+        # @param consumer_obj [Karafka::BaseConsumer] consumer receiving the message
+        # @param batch [Array<Karafka::Messages::Message>] current batch of this consumer
+        # @param buffer [Array<Karafka::Messages::Message>] messages delivered to all consumers
+        # @param karafka_message [Karafka::Messages::Message] message to deliver
+        # @return [Array<Array>] the batch and the buffer the caller needs to keep
+        # @note Only a consumer carrying `SpecConsumerConsume` is tracked around `#consume`;
+        #   a consumer without the module is delivered to on the outside-`consume` path.
+        def karafka_batch_attach(consumer_obj, batch, buffer, karafka_message)
+          if consumer_obj.is_a?(SpecConsumerConsume) &&
+              consumer_obj._karafka_batch_state == :consuming
+            detached = batch.dup
+            if batch.equal?(buffer)
+              buffer = detached
+            else
+              buffer << karafka_message
+            end
+
+            consumer_obj._karafka_batch_state = :detached
+            detached << karafka_message
+            batch = detached
+          else
+            buffer << karafka_message
+            batch << karafka_message unless batch.equal?(buffer)
+          end
+
+          [batch, buffer]
+        end
+
         # Builds a coordinator for given topic partition, as a consumer gets in a real run
         #
         # @param topic [Karafka::Routing::Topic] topic of the consumer

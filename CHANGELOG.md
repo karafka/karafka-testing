@@ -4,6 +4,7 @@
 - [Maintenance] Package only the runtime files (`lib/`, `CHANGELOG.md`, `MIT-LICENSE` and `README.md`) in the gem to reduce the package size.
 - [Fix] Deliver messages produced to another consumer's topic, including with `produce_to`, to that consumer. A spec consumer (`subject(:consumer)` or `@consumer`) no longer drops them.
 - [Fix] Let a consumer produce to another consumer from inside `messages.each` in specs. It no longer loops forever on the messages it produces.
+- [Fix] Let a consumer produce to its own topic from inside `messages.each` in specs. It no longer loops forever on the messages it produces.
 
 ## 2.6.5 (2026-11-25)
 - [Feature] Record marks with their offset metadata. Assert them with `karafka.marks` (#214).
