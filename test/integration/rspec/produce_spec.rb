@@ -93,7 +93,7 @@ RSpec.describe "produce" do
 end
 
 # When no topic can be resolved, `produce` should raise a dedicated error instead of passing
-# a nil topic to WaterDrop and failing with a confusing `WaterDrop::Errors::MessageInvalidError`
+# a nil topic to WaterDrop and failing with a confusing `WaterDrop::Errors::InvalidMessageError`
 RSpec.describe "produce without a resolvable topic" do
   include Karafka::Testing::RSpec::Helpers
 

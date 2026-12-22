@@ -123,7 +123,7 @@ class ProduceTest < Minitest::Test
 end
 
 # When no topic can be resolved, `produce` should raise a dedicated error instead of passing
-# a nil topic to WaterDrop and failing with a confusing `WaterDrop::Errors::MessageInvalidError`
+# a nil topic to WaterDrop and failing with a confusing `WaterDrop::Errors::InvalidMessageError`
 class ProduceWithoutResolvableTopicTest < Minitest::Test
   include Karafka::Testing::Minitest::Helpers
 
