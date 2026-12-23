@@ -30,7 +30,7 @@ module Karafka
       # Raised when `karafka.produce` cannot resolve any target topic because no `topic:` was
       # given, no consumer is defined and no consumer has been built with `consumer_for`.
       # Without it we would pass a nil topic to WaterDrop and fail with a confusing
-      # `WaterDrop::Errors::MessageInvalidError`.
+      # `WaterDrop::Errors::InvalidMessageError`.
       TopicNotDefinedError = Class.new(BaseError)
     end
   end

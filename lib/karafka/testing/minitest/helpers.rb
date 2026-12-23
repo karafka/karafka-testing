@@ -213,7 +213,7 @@ module Karafka
             last_consumer&.topic&.name
           end
 
-          # Without a topic, WaterDrop would fail with a confusing `MessageInvalidError`
+          # Without a topic, WaterDrop would fail with a confusing `InvalidMessageError`
           unless topic_name
             raise(
               Errors::TopicNotDefinedError,
