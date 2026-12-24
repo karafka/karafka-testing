@@ -176,9 +176,9 @@ module Karafka
             )
           end
 
-          # A real batch never grows during `consume`: the consumer keeps reading the batch
-          # as fetched until `#consume` returns, when the flush rebuilds it with the
-          # produced messages
+          # A real batch never grows while a tracked hook runs: the consumer keeps reading
+          # the batch as fetched until the hook returns, when the flush rebuilds it with
+          # the produced messages
           return if Testing::Helpers.karafka_consumer_consuming?(consumer_obj)
 
           # Update batch metadata
