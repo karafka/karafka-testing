@@ -4,7 +4,7 @@ describe_current do
   let(:consumer_class) do
     Class.new do
       attr_reader :seen
-      attr_accessor :raises
+      attr_accessor :raises, :nested
 
       def initialize
         super
@@ -12,6 +12,8 @@ describe_current do
       end
 
       def consume
+        send(nested) if nested
+
         @seen << _karafka_batch_state
         raise "boom" if @raises
       end
@@ -61,6 +63,16 @@ describe_current do
     Karafka::Testing::Helpers.expects(:karafka_batch_flush).with(consumer)
 
     assert_raises(RuntimeError) { consumer.consume }
+  end
+
+  it "keeps the batch state when a tracked hook calls another tracked hook" do
+    consumer.nested = :revoked
+    Karafka::Testing::Helpers.expects(:karafka_batch_flush).with(consumer).once
+
+    consumer.consume
+
+    assert_equal [:consuming, :consuming], consumer.seen
+    assert_nil consumer._karafka_batch_state
   end
 
   it "tracks the batch state for the duration of revoked" do

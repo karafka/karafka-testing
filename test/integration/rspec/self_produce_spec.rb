@@ -137,6 +137,7 @@ RSpec.describe "producing to the own topic" do
       consumer.shutdown
 
       expect(consumer.iterated_payloads).to eq(['{"n":1}', '{"n":2}'])
+      expect(consumer.messages_size_after_loop).to eq(2)
     end
 
     it "keeps the produced messages visible after shutdown" do
@@ -161,6 +162,7 @@ RSpec.describe "producing to the own topic" do
       consumer.revoked
 
       expect(consumer.iterated_payloads).to eq(['{"n":1}', '{"n":2}'])
+      expect(consumer.messages_size_after_loop).to eq(2)
     end
 
     it "keeps the produced messages visible after revoked" do
@@ -171,6 +173,37 @@ RSpec.describe "producing to the own topic" do
 
       expect(consumer.messages.map(&:raw_payload)).to eq(['{"n":1}', 'retry-{"n":1}'])
       expect(consumer.messages.map(&:offset)).to eq([0, 1])
+    end
+  end
+
+  context "with a consumer whose consume calls shutdown and produces to its own topic" do
+    subject(:consumer) { karafka.consumer_for(:consume_calling_shutdown_topic) }
+
+    it "keeps the tracking of consume and does not extend the batch being iterated" do
+      karafka.produce('{"n":1}')
+      karafka.produce('{"n":2}')
+
+      consumer.consume
+
+      expect(consumer.iterated_payloads).to eq(['{"n":1}', '{"n":2}'])
+      expect(consumer.messages.map(&:raw_payload))
+        .to eq(['{"n":1}', '{"n":2}', 'retry-{"n":1}', 'retry-{"n":2}'])
+    end
+  end
+
+  context "with a consumer whose revoked calls shutdown and produces to its own topic" do
+    subject(:consumer) { karafka.consumer_for(:revoked_calling_shutdown_topic) }
+
+    it "keeps the tracking of revoked and does not extend the batch being iterated" do
+      karafka.produce('{"n":1}')
+      karafka.produce('{"n":2}')
+
+      consumer.consume
+      consumer.revoked
+
+      expect(consumer.iterated_payloads).to eq(['{"n":1}', '{"n":2}'])
+      expect(consumer.messages.map(&:raw_payload))
+        .to eq(['{"n":1}', '{"n":2}', 'retry-{"n":1}', 'retry-{"n":2}'])
     end
   end
 

@@ -5,7 +5,7 @@ class RevokedSelfProducingConsumer < Karafka::BaseConsumer
   # hanging it
   MAX_ITERATIONS = 10
 
-  attr_reader :iterated_payloads
+  attr_reader :iterated_payloads, :messages_size_after_loop
 
   def initialize
     super
@@ -22,5 +22,7 @@ class RevokedSelfProducingConsumer < Karafka::BaseConsumer
       @iterated_payloads << message.raw_payload
       producer.produce_sync(topic: topic.name, payload: "retry-#{message.raw_payload}")
     end
+
+    @messages_size_after_loop = messages.size
   end
 end

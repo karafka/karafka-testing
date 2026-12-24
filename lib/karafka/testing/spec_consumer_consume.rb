@@ -6,9 +6,9 @@ module Karafka
     # so the helpers do not grow the batch the consumer is iterating when it produces to its
     # own topic. In a real run a produced message never joins the batch being consumed.
     module SpecConsumerConsume
-      # Batch state for the current tracked hook: `:consuming` while the hook runs and its
-      # batch is still the array being iterated, `:detached` once the helpers moved the batch
-      # off that array, and nil outside of a tracked hook.
+      # Batch state for the outermost tracked hook: `:consuming` while the hook runs and
+      # its batch is still the array being iterated, `:detached` once the helpers moved the
+      # batch off that array, and nil outside of a tracked hook.
       attr_accessor :_karafka_batch_state
 
       # Batch the helpers moved off the array being iterated during the current tracked hook,
@@ -37,15 +37,21 @@ module Karafka
       private
 
       # Runs a tracked hook and, when it ends, delivers the messages produced to the own
-      # topic to the consumer batch. The ensure runs also when the hook raises, so a raise
+      # topic to the consumer batch. Only the outermost hook tracks: a hook called from
+      # inside a tracked hook just runs, so it cannot clear the state or flush while the
+      # outer hook still iterates. The ensure runs also when the hook raises, so a raise
       # never leaves the consumer tracked.
       def _karafka_track_batch
-        self._karafka_batch_state = :consuming
+        return yield if _karafka_batch_state
 
-        yield
-      ensure
-        self._karafka_batch_state = nil
-        Testing::Helpers.karafka_batch_flush(self)
+        begin
+          self._karafka_batch_state = :consuming
+
+          yield
+        ensure
+          self._karafka_batch_state = nil
+          Testing::Helpers.karafka_batch_flush(self)
+        end
       end
     end
   end

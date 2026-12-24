@@ -102,7 +102,7 @@ module Karafka
         # The batch partition is the one the first delivered message fixed, which the
         # consumer carries; `batch.first` can differ once the spec cleared the buffer.
         #
-        # @param consumer_obj [Karafka::BaseConsumer] consumer that just left `#consume`
+        # @param consumer_obj [Karafka::BaseConsumer] consumer that just left a tracked hook
         # @return [Karafka::Messages::Messages, nil] the rebuilt messages or nil when
         #   nothing was produced
         def karafka_batch_flush(consumer_obj)

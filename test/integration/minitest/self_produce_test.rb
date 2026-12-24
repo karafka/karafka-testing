@@ -142,6 +142,7 @@ class SelfProduceTest < Minitest::Test
     consumer.shutdown
 
     assert_equal ['{"n":1}', '{"n":2}'], consumer.iterated_payloads
+    assert_equal 2, consumer.messages_size_after_loop
   end
 
   def test_shutdown_keeps_produced_messages_visible_after_shutdown
@@ -164,6 +165,7 @@ class SelfProduceTest < Minitest::Test
     consumer.revoked
 
     assert_equal ['{"n":1}', '{"n":2}'], consumer.iterated_payloads
+    assert_equal 2, consumer.messages_size_after_loop
   end
 
   def test_revoked_keeps_produced_messages_visible_after_revoked
@@ -175,6 +177,31 @@ class SelfProduceTest < Minitest::Test
 
     assert_equal ['{"n":1}', 'retry-{"n":1}'], consumer.messages.map(&:raw_payload)
     assert_equal [0, 1], consumer.messages.map(&:offset)
+  end
+
+  def test_consume_calling_shutdown_keeps_the_tracking_and_does_not_extend_the_batch
+    consumer = @karafka.consumer_for(:consume_calling_shutdown_topic)
+    @karafka.produce('{"n":1}', topic: "consume_calling_shutdown_topic")
+    @karafka.produce('{"n":2}', topic: "consume_calling_shutdown_topic")
+
+    consumer.consume
+
+    assert_equal ['{"n":1}', '{"n":2}'], consumer.iterated_payloads
+    assert_equal ['{"n":1}', '{"n":2}', 'retry-{"n":1}', 'retry-{"n":2}'],
+      consumer.messages.map(&:raw_payload)
+  end
+
+  def test_revoked_calling_shutdown_keeps_the_tracking_and_does_not_extend_the_batch
+    consumer = @karafka.consumer_for(:revoked_calling_shutdown_topic)
+    @karafka.produce('{"n":1}', topic: "revoked_calling_shutdown_topic")
+    @karafka.produce('{"n":2}', topic: "revoked_calling_shutdown_topic")
+
+    consumer.consume
+    consumer.revoked
+
+    assert_equal ['{"n":1}', '{"n":2}'], consumer.iterated_payloads
+    assert_equal ['{"n":1}', '{"n":2}', 'retry-{"n":1}', 'retry-{"n":2}'],
+      consumer.messages.map(&:raw_payload)
   end
 
   def test_finishes_when_the_batch_is_separate_from_the_shared_buffer

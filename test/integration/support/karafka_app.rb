@@ -58,6 +58,14 @@ Karafka::App.routes.draw do
     consumer RevokedSelfProducingConsumer
   end
 
+  topic :consume_calling_shutdown_topic do
+    consumer ConsumeCallingShutdownConsumer
+  end
+
+  topic :revoked_calling_shutdown_topic do
+    consumer RevokedCallingShutdownConsumer
+  end
+
   consumer_group :secondary_group do
     topic :test_topic do
       consumer OtherConsumer
