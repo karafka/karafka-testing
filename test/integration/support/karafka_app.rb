@@ -38,6 +38,18 @@ Karafka::App.routes.draw do
     consumer PostLoopProducingConsumer
   end
 
+  topic :self_producing_marking_topic do
+    consumer SelfProducingMarkingConsumer
+  end
+
+  topic :self_producing_raising_topic do
+    consumer SelfProducingRaisingConsumer
+  end
+
+  topic :self_producing_clearing_topic do
+    consumer SelfProducingClearingConsumer
+  end
+
   consumer_group :secondary_group do
     topic :test_topic do
       consumer OtherConsumer

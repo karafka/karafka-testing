@@ -176,6 +176,11 @@ module Karafka
             )
           end
 
+          # A real batch never grows during `consume`: the consumer keeps reading the batch
+          # as fetched until `#consume` returns, when the flush rebuilds it with the
+          # produced messages
+          return if Testing::Helpers.karafka_consumer_consuming?(consumer_obj)
+
           # Update batch metadata
           batch_metadata = Karafka::Messages::Builders::BatchMetadata.call(
             batch,

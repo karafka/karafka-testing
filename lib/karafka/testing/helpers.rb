@@ -50,10 +50,21 @@ module Karafka
             message[:consumer_group].to_s == consumer.topic.consumer_group.name
         end
 
+        # Checks if a spec consumer is currently inside its `#consume`. Only consumers
+        # carrying `SpecConsumerConsume` are tracked.
+        #
+        # @param consumer_obj [Object] consumer reference
+        # @return [Boolean] true while the consumer's `#consume` runs
+        def karafka_consumer_consuming?(consumer_obj)
+          consumer_obj.is_a?(SpecConsumerConsume) && !consumer_obj._karafka_batch_state.nil?
+        end
+
         # Delivers a built message to the batch of a consumer. A consumer producing to its
         # own topic from inside `consume` must not extend the batch it is iterating, as a
         # real batch never grows during `consume`: the first such message detaches the batch
-        # from the array being iterated with one copy, later ones append to the copy.
+        # from the array being iterated with one copy, later ones append to the copy. The
+        # consumer keeps reading the batch as fetched until `#consume` returns;
+        # `karafka_batch_flush` then rebuilds its messages from the detached batch.
         #
         # @param consumer_obj [Karafka::BaseConsumer] consumer receiving the message
         # @param batch [Array<Karafka::Messages::Message>] current batch of this consumer
@@ -73,6 +84,7 @@ module Karafka
             end
 
             consumer_obj._karafka_batch_state = :detached
+            consumer_obj._karafka_detached_batch = detached
             detached << karafka_message
             batch = detached
           else
@@ -81,6 +93,31 @@ module Karafka
           end
 
           [batch, buffer]
+        end
+
+        # Rebuilds the messages of a consumer whose batch grew while it was inside
+        # `#consume`, so messages it produced to its own topic show up only after
+        # `#consume` returns, as in a real run. Does nothing when nothing was produced.
+        # The batch partition is the one the first delivered message fixed, which the
+        # consumer carries; `batch.first` can differ once the spec cleared the buffer.
+        #
+        # @param consumer_obj [Karafka::BaseConsumer] consumer that just left `#consume`
+        # @return [Karafka::Messages::Messages, nil] the rebuilt messages or nil when
+        #   nothing was produced
+        def karafka_batch_flush(consumer_obj)
+          batch = consumer_obj._karafka_detached_batch
+          return nil unless batch
+
+          consumer_obj._karafka_detached_batch = nil
+
+          batch_metadata = Karafka::Messages::Builders::BatchMetadata.call(
+            batch,
+            consumer_obj.topic,
+            consumer_obj.partition,
+            Time.now
+          )
+
+          consumer_obj.messages = Karafka::Messages::Messages.new(batch, batch_metadata)
         end
 
         # Builds a coordinator for given topic partition, as a consumer gets in a real run

@@ -39,4 +39,17 @@ describe_current do
 
     assert_nil consumer._karafka_batch_state
   end
+
+  it "flushes the detached batch when consume returns" do
+    Karafka::Testing::Helpers.expects(:karafka_batch_flush).with(consumer)
+
+    consumer.consume
+  end
+
+  it "flushes the detached batch when consume raises" do
+    consumer.raises = true
+    Karafka::Testing::Helpers.expects(:karafka_batch_flush).with(consumer)
+
+    assert_raises(RuntimeError) { consumer.consume }
+  end
 end
