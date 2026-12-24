@@ -45,6 +45,65 @@ RSpec.describe "producing to the own topic" do
     expect(post_loop.messages.map(&:offset)).to eq([0, 1, 2, 3])
   end
 
+  it "keeps the batch as fetched inside consume when producing after the loop" do
+    post_loop = karafka.consumer_for(:post_loop_producing_topic)
+    karafka.produce('{"n":1}', topic: "post_loop_producing_topic")
+    karafka.produce('{"n":2}', topic: "post_loop_producing_topic")
+
+    post_loop.consume
+
+    expect(post_loop.batch_after_loop).to eq([2, 2, '{"n":2}'])
+
+    post_loop.consume
+
+    expect(post_loop.iterated_payloads)
+      .to eq(['{"n":1}', '{"n":2}', 'retry-{"n":1}', 'retry-{"n":2}'])
+  end
+
+  context "with a consumer that marks the last message after the loop" do
+    subject(:consumer) { karafka.consumer_for(:self_producing_marking_topic) }
+
+    it "keeps the batch as fetched inside consume and marks the last fetched offset" do
+      karafka.produce('{"n":1}')
+      karafka.produce('{"n":2}')
+
+      consumer.consume
+
+      expect(consumer.iterated_payloads).to eq(['{"n":1}', '{"n":2}'])
+      expect(consumer.batch_after_loop).to eq([2, 2, '{"n":2}'])
+      expect(karafka.marks).to eq(
+        [{ topic: "self_producing_marking_topic", partition: 0, offset: 1, metadata: nil }]
+      )
+    end
+
+    it "delivers the produced messages in the next consume" do
+      karafka.produce('{"n":1}')
+      karafka.produce('{"n":2}')
+
+      consumer.consume
+      consumer.consume
+
+      expect(consumer.iterated_payloads)
+        .to eq(['{"n":1}', '{"n":2}', 'retry-{"n":1}', 'retry-{"n":2}'])
+      expect(karafka.marks.map { |mark| mark[:offset] }).to eq([1, 3])
+    end
+  end
+
+  context "with a consumer that raises after producing" do
+    subject(:consumer) { karafka.consumer_for(:self_producing_raising_topic) }
+
+    it "keeps the produced messages in the batch when consume raises" do
+      karafka.produce('{"n":1}')
+      karafka.produce('{"n":2}')
+
+      expect { consumer.consume }.to raise_error(RuntimeError, "boom")
+
+      expect(consumer.messages.map(&:raw_payload))
+        .to eq(['{"n":1}', '{"n":2}', 'retry-{"n":1}', 'retry-{"n":2}'])
+      expect(consumer.messages.map(&:offset)).to eq([0, 1, 2, 3])
+    end
+  end
+
   context "with a second consumer that got its messages first" do
     let(:other) { karafka.consumer_for(:other_topic) }
 

@@ -228,6 +228,7 @@ describe_current do
         assert_equal :detached, consumer_obj._karafka_batch_state
         refute_same buffer, result_batch
         assert_same result_batch, result_buffer
+        assert_same result_batch, consumer_obj._karafka_detached_batch
         assert_equal ["old"], buffer
         assert_equal ["old", karafka_message], result_batch
       end
@@ -242,6 +243,7 @@ describe_current do
         assert_equal :detached, consumer_obj._karafka_batch_state
         refute_same batch, result_batch
         assert_same buffer, result_buffer
+        assert_same result_batch, consumer_obj._karafka_detached_batch
         assert_equal ["old"], batch
         assert_equal ["old", karafka_message], result_batch
         assert_equal [karafka_message], buffer
@@ -263,6 +265,78 @@ describe_current do
         assert_equal [karafka_message], batch
         assert_equal [karafka_message], buffer
       end
+    end
+  end
+
+  describe ".karafka_consumer_consuming?" do
+    let(:consumer_obj) do
+      consumer_class = Class.new
+      consumer_class.prepend(Karafka::Testing::SpecConsumerConsume)
+      consumer_class.new
+    end
+
+    def consuming?(target)
+      Karafka::Testing::Helpers.karafka_consumer_consuming?(target)
+    end
+
+    it "returns false for a consumer without the consume module" do
+      refute consuming?(Object.new)
+    end
+
+    it "returns false outside consume" do
+      refute consuming?(consumer_obj)
+    end
+
+    it "returns true while consuming" do
+      consumer_obj._karafka_batch_state = :consuming
+
+      assert consuming?(consumer_obj)
+    end
+
+    it "returns true after the batch was detached" do
+      consumer_obj._karafka_batch_state = :detached
+
+      assert consuming?(consumer_obj)
+    end
+  end
+
+  describe ".karafka_batch_flush" do
+    let(:karafka_message) { stub(partition: 3) }
+    let(:batch_metadata) { stub("BatchMetadata") }
+    let(:messages) { stub("Messages") }
+    let(:consumer_obj) do
+      consumer_class = Class.new
+      consumer_class.prepend(Karafka::Testing::SpecConsumerConsume)
+      consumer_class.new
+    end
+
+    before do
+      consumer_obj.stubs(:topic).returns(:topic)
+
+      batch_metadata_builder = stub("BatchMetadataBuilder")
+      batch_metadata_builder
+        .stubs(:call)
+        .with([karafka_message], :topic, 3, anything)
+        .returns(batch_metadata)
+      stub_const("Karafka::Messages::Builders::BatchMetadata", batch_metadata_builder)
+
+      messages_class = stub("MessagesClass")
+      messages_class.stubs(:new).with([karafka_message], batch_metadata).returns(messages)
+      stub_const("Karafka::Messages::Messages", messages_class)
+    end
+
+    it "does nothing without a detached batch" do
+      consumer_obj.expects(:messages=).never
+
+      assert_nil Karafka::Testing::Helpers.karafka_batch_flush(consumer_obj)
+    end
+
+    it "rebuilds the messages from the detached batch and clears it" do
+      consumer_obj._karafka_detached_batch = [karafka_message]
+      consumer_obj.expects(:messages=).with(messages)
+
+      assert_same messages, Karafka::Testing::Helpers.karafka_batch_flush(consumer_obj)
+      assert_nil consumer_obj._karafka_detached_batch
     end
   end
 end

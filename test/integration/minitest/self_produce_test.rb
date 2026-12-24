@@ -58,6 +58,61 @@ class SelfProduceTest < Minitest::Test
     assert_equal [0, 1, 2, 3], consumer.messages.map(&:offset)
   end
 
+  def test_keeps_the_batch_as_fetched_inside_consume_when_producing_after_the_loop
+    consumer = @karafka.consumer_for(:post_loop_producing_topic)
+    @karafka.produce('{"n":1}', topic: "post_loop_producing_topic")
+    @karafka.produce('{"n":2}', topic: "post_loop_producing_topic")
+
+    consumer.consume
+
+    assert_equal [2, 2, '{"n":2}'], consumer.batch_after_loop
+
+    consumer.consume
+
+    assert_equal ['{"n":1}', '{"n":2}', 'retry-{"n":1}', 'retry-{"n":2}'],
+      consumer.iterated_payloads
+  end
+
+  def test_keeps_the_batch_as_fetched_inside_consume_and_marks_the_last_fetched_offset
+    consumer = @karafka.consumer_for(:self_producing_marking_topic)
+    @karafka.produce('{"n":1}', topic: "self_producing_marking_topic")
+    @karafka.produce('{"n":2}', topic: "self_producing_marking_topic")
+
+    consumer.consume
+
+    assert_equal ['{"n":1}', '{"n":2}'], consumer.iterated_payloads
+    assert_equal [2, 2, '{"n":2}'], consumer.batch_after_loop
+    assert_equal(
+      [{ topic: "self_producing_marking_topic", partition: 0, offset: 1, metadata: nil }],
+      @karafka.marks
+    )
+  end
+
+  def test_delivers_the_self_produced_messages_in_the_next_consume
+    consumer = @karafka.consumer_for(:self_producing_marking_topic)
+    @karafka.produce('{"n":1}', topic: "self_producing_marking_topic")
+    @karafka.produce('{"n":2}', topic: "self_producing_marking_topic")
+
+    consumer.consume
+    consumer.consume
+
+    assert_equal ['{"n":1}', '{"n":2}', 'retry-{"n":1}', 'retry-{"n":2}'],
+      consumer.iterated_payloads
+    assert_equal [1, 3], @karafka.marks.map { |mark| mark[:offset] }
+  end
+
+  def test_keeps_the_self_produced_messages_in_the_batch_when_consume_raises
+    consumer = @karafka.consumer_for(:self_producing_raising_topic)
+    @karafka.produce('{"n":1}', topic: "self_producing_raising_topic")
+    @karafka.produce('{"n":2}', topic: "self_producing_raising_topic")
+
+    assert_raises(RuntimeError) { consumer.consume }
+
+    assert_equal ['{"n":1}', '{"n":2}', 'retry-{"n":1}', 'retry-{"n":2}'],
+      consumer.messages.map(&:raw_payload)
+    assert_equal [0, 1, 2, 3], consumer.messages.map(&:offset)
+  end
+
   def test_finishes_when_the_batch_is_separate_from_the_shared_buffer
     consumer = @karafka.consumer_for(:self_producing_topic)
     @karafka.consumer_for(:other_topic)

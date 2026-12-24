@@ -11,13 +11,20 @@ module Karafka
       # off that array, and `nil` outside of `#consume`.
       attr_accessor :_karafka_batch_state
 
-      # Sets the batch state for the duration of `#consume`
+      # Batch the helpers moved off the array being iterated during the current `#consume`,
+      # or nil when the consumer produced nothing to its own topic. `#consume` rebuilds the
+      # consumer messages from it when it returns.
+      attr_accessor :_karafka_detached_batch
+
+      # Sets the batch state for the duration of `#consume` and, when it returns, delivers
+      # the messages produced to the own topic to the consumer batch
       def consume
         self._karafka_batch_state = :consuming
 
         super
       ensure
         self._karafka_batch_state = nil
+        Testing::Helpers.karafka_batch_flush(self)
       end
     end
   end
