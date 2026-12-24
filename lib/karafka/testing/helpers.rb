@@ -98,6 +98,8 @@ module Karafka
         # Rebuilds the messages of a consumer whose batch grew while it was inside
         # `#consume`, so messages it produced to its own topic show up only after
         # `#consume` returns, as in a real run. Does nothing when nothing was produced.
+        # The batch partition is the one the first delivered message fixed, which the
+        # consumer carries; `batch.first` can differ once the spec cleared the buffer.
         #
         # @param consumer_obj [Karafka::BaseConsumer] consumer that just left `#consume`
         # @return [Karafka::Messages::Messages, nil] the rebuilt messages or nil when
@@ -111,7 +113,7 @@ module Karafka
           batch_metadata = Karafka::Messages::Builders::BatchMetadata.call(
             batch,
             consumer_obj.topic,
-            batch.first.partition,
+            consumer_obj.partition,
             Time.now
           )
 

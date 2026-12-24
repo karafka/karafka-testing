@@ -301,7 +301,7 @@ describe_current do
   end
 
   describe ".karafka_batch_flush" do
-    let(:karafka_message) { stub(partition: 3) }
+    let(:karafka_message) { stub("Message") }
     let(:batch_metadata) { stub("BatchMetadata") }
     let(:messages) { stub("Messages") }
     let(:consumer_obj) do
@@ -312,6 +312,7 @@ describe_current do
 
     before do
       consumer_obj.stubs(:topic).returns(:topic)
+      consumer_obj.stubs(:partition).returns(3)
 
       batch_metadata_builder = stub("BatchMetadataBuilder")
       batch_metadata_builder

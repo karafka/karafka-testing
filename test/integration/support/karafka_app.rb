@@ -46,6 +46,10 @@ Karafka::App.routes.draw do
     consumer SelfProducingRaisingConsumer
   end
 
+  topic :self_producing_clearing_topic do
+    consumer SelfProducingClearingConsumer
+  end
+
   consumer_group :secondary_group do
     topic :test_topic do
       consumer OtherConsumer

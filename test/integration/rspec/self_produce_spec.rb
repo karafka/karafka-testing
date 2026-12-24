@@ -89,6 +89,17 @@ RSpec.describe "producing to the own topic" do
     end
   end
 
+  it "keeps the batch partition fixed by the first message when the buffer is cleared" do
+    karafka.produce('{"n":1}', partition: 1)
+    karafka.consumer_messages.clear
+    karafka.produce('{"n":2}', partition: 2)
+
+    consumer.consume
+
+    expect(consumer.partition).to eq(1)
+    expect(consumer.messages.metadata.partition).to eq(1)
+  end
+
   context "with a consumer that raises after producing" do
     subject(:consumer) { karafka.consumer_for(:self_producing_raising_topic) }
 
@@ -101,6 +112,17 @@ RSpec.describe "producing to the own topic" do
       expect(consumer.messages.map(&:raw_payload))
         .to eq(['{"n":1}', '{"n":2}', 'retry-{"n":1}', 'retry-{"n":2}'])
       expect(consumer.messages.map(&:offset)).to eq([0, 1, 2, 3])
+    end
+  end
+
+  context "with a consumer that clears the buffer inside consume and raises" do
+    subject(:consumer) { karafka.consumer_for(:self_producing_clearing_topic) }
+
+    it "lets the consumer error out when the buffer is cleared inside consume" do
+      consumer.mid_consume = -> { karafka.consumer_messages.clear }
+      karafka.produce('{"n":1}')
+
+      expect { consumer.consume }.to raise_error(RuntimeError, "orig")
     end
   end
 
