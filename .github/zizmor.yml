@@ -1,0 +1,8 @@
+# zizmor configuration (https://docs.zizmor.sh/configuration/).
+rules:
+  # GitHub's self-repository form (`uses: $/...`) is newer than the tooling here: the
+  # Verify Action Pins workflow rejects it (a remote `uses:` must carry a SHA pin) and
+  # actionlint rejects it as well ("ref is missing"). Local references keep the `./`
+  # form until that changes.
+  self-repository:
+    disable: true

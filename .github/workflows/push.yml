@@ -21,6 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The gem is signed and pushed with RubyGems and Sigstore credentials, never with
+          # the checkout token
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Set up Ruby
@@ -33,4 +36,4 @@ jobs:
 
       # Unlike rubygems/release-gem, this action does not push when signing fails
       - name: Sign and push the gem (with Sigstore attestation)
-        uses: karafka/misc/.github/actions/gem-push@0fae3bd661f8f240f5b12039eb844ad52940a4fb # master
+        uses: karafka/misc/.github/actions/gem-push@0fae3bd661f8f240f5b12039eb844ad52940a4fb
