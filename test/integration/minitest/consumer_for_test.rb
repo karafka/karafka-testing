@@ -53,4 +53,32 @@ class ConsumerForTest < Minitest::Test
       @karafka.consumer_for(:test_topic, :nonexistent_group)
     end
   end
+
+  def test_gives_the_consumer_an_empty_batch_before_the_first_produce
+    consumer = @karafka.consumer_for(:test_topic, :test_group)
+    metadata = consumer.messages.metadata
+
+    assert_empty consumer.messages
+    assert_equal ["test_topic", 0, 0], [metadata.topic, metadata.partition, metadata.size]
+  end
+
+  def test_lets_hooks_read_messages_before_the_first_produce_then_delivers_the_real_batch
+    consumer = @karafka.consumer_for(:batch_size_topic)
+
+    consumer.tick
+    consumer.eofed
+    consumer.revoked
+    consumer.shutdown
+
+    @karafka.produce('{"n":1}', partition: 3)
+    @karafka.produce('{"n":2}', partition: 3)
+    consumer.consume
+
+    assert_equal [0, 0, 0, 0, 2], consumer.batch_sizes
+    assert_equal [{ "n" => 1 }, { "n" => 2 }], consumer.messages.map(&:payload)
+    assert_equal(
+      [3, [0, 1]],
+      [consumer.messages.metadata.partition, consumer.messages.map(&:offset)]
+    )
+  end
 end

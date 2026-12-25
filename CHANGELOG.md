@@ -6,6 +6,7 @@
 - [Fix] Let a consumer produce to another consumer from inside `messages.each` in specs. It no longer loops forever on the messages it produces.
 - [Fix] Let a consumer produce to its own topic from inside `messages.each` in specs. It no longer loops forever on the messages it produces.
 - [Fix] Messages produced inside `consume` no longer appear in `messages` until the next consume.
+- [Fix] Give a spec consumer an empty `messages` batch before its first `produce`, as in a real run. A `#tick` that reads `messages` no longer fails with `NoMethodError`.
 
 ## 2.6.5 (2026-11-25)
 - [Feature] Record marks with their offset metadata. Assert them with `karafka.marks` (#214).

@@ -134,6 +134,17 @@ module Karafka
           coordinator
         end
 
+        # Builds an empty messages batch for a consumer, as a real run gives it before the first
+        # batch, so hooks that can run without a batch (`#tick`, `#revoked`, `#shutdown`, `#eofed`)
+        # read an empty batch instead of nil.
+        #
+        # @param topic [Karafka::Routing::Topic] topic of the consumer
+        # @param partition [Integer] partition the consumer works on
+        # @return [Karafka::Messages::Messages] empty messages batch for the topic partition
+        def karafka_build_empty_messages(topic, partition)
+          Karafka::Messages::Builders::Messages.call([], topic, partition, Time.now)
+        end
+
         # Finds subscription groups from the requested consumer group or selects all if no
         # consumer group specified
         # @param requested_consumer_group [String] requested consumer group or nil to look in all
