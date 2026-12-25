@@ -62,12 +62,13 @@ RSpec.describe "consumer_for" do
     consumer.eofed
     consumer.revoked
     consumer.shutdown
+    consumer.consume
 
     karafka.produce('{"n":1}', partition: 3)
     karafka.produce('{"n":2}', partition: 3)
     consumer.consume
 
-    expect(consumer.batch_sizes).to eq([0, 0, 0, 0, 2])
+    expect(consumer.batch_sizes).to eq([0, 0, 0, 0, 0, 2])
     expect(consumer.messages.map(&:payload)).to eq([{ "n" => 1 }, { "n" => 2 }])
     expect(consumer.messages.metadata.partition).to eq(3)
     expect(consumer.messages.map(&:offset)).to eq([0, 1])

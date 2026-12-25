@@ -69,12 +69,13 @@ class ConsumerForTest < Minitest::Test
     consumer.eofed
     consumer.revoked
     consumer.shutdown
+    consumer.consume
 
     @karafka.produce('{"n":1}', partition: 3)
     @karafka.produce('{"n":2}', partition: 3)
     consumer.consume
 
-    assert_equal [0, 0, 0, 0, 2], consumer.batch_sizes
+    assert_equal [0, 0, 0, 0, 0, 2], consumer.batch_sizes
     assert_equal [{ "n" => 1 }, { "n" => 2 }], consumer.messages.map(&:payload)
     assert_equal(
       [3, [0, 1]],
