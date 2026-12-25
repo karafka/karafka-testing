@@ -34,13 +34,13 @@ RSpec.describe "multiple consumers in one example" do
     expect(consumer2.messages.first.offset).to eq(0)
   end
 
-  it "leaves the consumer without own messages with no batch" do
+  it "leaves the consumer without own messages with an empty batch" do
     consumer1 = karafka.consumer_for(:test_topic, :test_group)
     karafka.consumer_for(:other_topic)
 
     karafka.produce('{"x":1}', topic: "other_topic")
 
-    expect(consumer1.messages).to be_nil
+    expect(consumer1.messages).to be_empty
   end
 
   it "keeps growing each batch on its own when production interleaves" do
@@ -65,7 +65,7 @@ RSpec.describe "multiple consumers in one example" do
     karafka.produce_to(consumer1, '{"x":1}')
     karafka.produce_to(consumer2, '{"x":2}')
 
-    expect(consumer3.messages).to be_nil
+    expect(consumer3.messages).to be_empty
 
     karafka.produce_to(consumer3, '{"x":3}')
     karafka.produce_to(consumer3, '{"x":4}')

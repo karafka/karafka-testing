@@ -182,6 +182,23 @@ describe_current do
     end
   end
 
+  describe ".karafka_build_empty_messages" do
+    let(:topic) { stub_everything("Topic") }
+    let(:messages) { stub("Messages") }
+
+    before do
+      builder = stub("MessagesBuilder")
+      builder.expects(:call).with([], topic, 3, instance_of(Time)).returns(messages)
+      stub_const("Karafka::Messages::Builders::Messages", builder)
+    end
+
+    it "builds an empty messages batch for the topic partition" do
+      result = Karafka::Testing::Helpers.karafka_build_empty_messages(topic, 3)
+
+      assert_same messages, result
+    end
+  end
+
   describe ".karafka_batch_attach" do
     let(:karafka_message) { "msg" }
     let(:consumer_obj) do

@@ -13,7 +13,7 @@ RSpec.describe "produce_to" do
 
     expect(consumer1.messages.size).to eq(1)
     expect(consumer1.messages.first.payload).to eq({ "event" => "click" })
-    expect(consumer2.messages).to be_nil
+    expect(consumer2.messages).to be_empty
   end
 
   it "delivers with metadata (key and headers)" do

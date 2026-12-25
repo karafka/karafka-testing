@@ -43,13 +43,13 @@ class MultipleConsumersTest < Minitest::Test
     assert_equal 0, consumer2.messages.first.offset
   end
 
-  def test_leaves_the_consumer_without_own_messages_with_no_batch
+  def test_leaves_the_consumer_without_own_messages_with_an_empty_batch
     consumer1 = @karafka.consumer_for(:test_topic, :test_group)
     consumer2 = @karafka.consumer_for(:other_topic)
 
     @karafka.produce_to(consumer2, '{"x":1}')
 
-    assert_nil consumer1.messages
+    assert_empty consumer1.messages
   end
 
   def test_keeps_growing_each_batch_on_its_own_when_production_interleaves
@@ -76,7 +76,7 @@ class MultipleConsumersTest < Minitest::Test
     @karafka.produce_to(consumer1, '{"x":1}')
     @karafka.produce_to(consumer2, '{"x":2}')
 
-    assert_nil consumer3.messages
+    assert_empty consumer3.messages
 
     @karafka.produce_to(consumer3, '{"x":3}')
     @karafka.produce_to(consumer3, '{"x":4}')

@@ -66,6 +66,10 @@ Karafka::App.routes.draw do
     consumer RevokedCallingShutdownConsumer
   end
 
+  topic :batch_size_topic do
+    consumer BatchSizeConsumer
+  end
+
   consumer_group :secondary_group do
     topic :test_topic do
       consumer OtherConsumer

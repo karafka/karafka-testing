@@ -371,6 +371,7 @@ module Karafka
           @consumer.singleton_class.include(strategy)
           @consumer.client = @_karafka_consumer_client
           @consumer.coordinator = Testing::Helpers.karafka_build_coordinator(topic, 0)
+          @consumer.messages = Testing::Helpers.karafka_build_empty_messages(topic, 0)
           # Indicate usage as for tests no direct enqueuing happens
           @consumer.instance_variable_set(:@used, true)
           expansions = processing_cfg.consumer_groups.expansions_selector.find(topic)
