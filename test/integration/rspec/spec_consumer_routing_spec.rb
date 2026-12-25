@@ -14,7 +14,7 @@ RSpec.describe ForwardingConsumer do
       karafka.produce_to(target, '{"n":1}')
 
       expect(target.messages.map(&:payload)).to eq([{ "n" => 1 }])
-      expect(consumer.messages).to be_nil
+      expect(consumer.messages).to be_empty
     end
 
     it "delivers a message for another consumer's topic to that consumer" do
@@ -22,7 +22,7 @@ RSpec.describe ForwardingConsumer do
       karafka.produce('{"n":1}', topic: "test_topic")
 
       expect(target.messages.map(&:payload)).to eq([{ "n" => 1 }])
-      expect(consumer.messages).to be_nil
+      expect(consumer.messages).to be_empty
     end
 
     it "still delivers a message without a topic to the subject" do
@@ -30,7 +30,7 @@ RSpec.describe ForwardingConsumer do
       karafka.produce('{"n":1}')
 
       expect(consumer.messages.map(&:payload)).to eq([{ "n" => 1 }])
-      expect(target.messages).to be_nil
+      expect(target.messages).to be_empty
     end
 
     it "delivers what the subject produces to the consumer of that topic" do
@@ -49,8 +49,8 @@ RSpec.describe ForwardingConsumer do
       other_group = karafka.consumer_for(:test_topic, :secondary_group)
       karafka.produce('{"n":1}', topic: "test_topic")
 
-      expect(target.messages).to be_nil
-      expect(other_group.messages).to be_nil
+      expect(target.messages).to be_empty
+      expect(other_group.messages).to be_empty
     end
   end
 
@@ -99,7 +99,7 @@ RSpec.describe ForwardingConsumer do
       karafka.produce_to(other_group, '{"n":1}')
 
       expect(other_group.messages.map(&:payload)).to eq([{ "n" => 1 }])
-      expect(consumer.messages).to be_nil
+      expect(consumer.messages).to be_empty
     end
 
     it "delivers a message without a consumer group to the subject" do
@@ -107,7 +107,7 @@ RSpec.describe ForwardingConsumer do
       karafka.produce('{"n":1}', topic: "test_topic")
 
       expect(consumer.messages.map(&:payload)).to eq([{ "n" => 1 }])
-      expect(other_group.messages).to be_nil
+      expect(other_group.messages).to be_empty
     end
   end
 
@@ -121,7 +121,7 @@ RSpec.describe ForwardingConsumer do
       karafka.produce('{"n":1}', topic: "test_topic")
 
       expect(subject.messages.map(&:payload)).to eq([{ "n" => 1 }])
-      expect(other_group.messages).to be_nil
+      expect(other_group.messages).to be_empty
     end
   end
 
@@ -143,7 +143,7 @@ RSpec.describe ForwardingConsumer do
       karafka.produce_to(target, '{"n":1}')
 
       expect(target.messages.map(&:payload)).to eq([{ "n" => 1 }])
-      expect(subject.messages).to be_nil
+      expect(subject.messages).to be_empty
     end
 
     it "delivers a message for another consumer's topic to that consumer" do
@@ -151,7 +151,7 @@ RSpec.describe ForwardingConsumer do
       karafka.produce('{"n":1}', topic: "test_topic")
 
       expect(target.messages.map(&:payload)).to eq([{ "n" => 1 }])
-      expect(subject.messages).to be_nil
+      expect(subject.messages).to be_empty
     end
 
     it "delivers what the subject produces to the consumer of that topic" do

@@ -13,7 +13,7 @@ class ProduceToTest < Minitest::Test
 
     assert_equal 1, consumer1.messages.size
     assert_equal({ "event" => "click" }, consumer1.messages.first.payload)
-    assert_nil consumer2.messages
+    assert_empty consumer2.messages
   end
 
   def test_delivers_with_metadata

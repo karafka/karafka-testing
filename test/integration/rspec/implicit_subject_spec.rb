@@ -97,7 +97,7 @@ RSpec.describe OtherConsumer, "with mismatched topic" do
 
   it "does not route messages for a different topic to the subject" do
     karafka.produce('{"x":1}', topic: "test_topic")
-    expect(subject.messages).to be_nil
+    expect(subject.messages).to be_empty
   end
 end
 

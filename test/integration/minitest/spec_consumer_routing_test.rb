@@ -14,21 +14,21 @@ class SpecConsumerRoutingTest < Minitest::Test
     @karafka.produce_to(@target, '{"n":1}')
 
     assert_equal [{ "n" => 1 }], @target.messages.map(&:payload)
-    assert_nil @consumer.messages
+    assert_empty @consumer.messages
   end
 
   def test_delivers_message_for_another_consumers_topic_to_that_consumer
     @karafka.produce('{"n":1}', topic: "test_topic")
 
     assert_equal [{ "n" => 1 }], @target.messages.map(&:payload)
-    assert_nil @consumer.messages
+    assert_empty @consumer.messages
   end
 
   def test_still_delivers_message_without_topic_to_consumer
     @karafka.produce('{"n":1}')
 
     assert_equal [{ "n" => 1 }], @consumer.messages.map(&:payload)
-    assert_nil @target.messages
+    assert_empty @target.messages
   end
 
   def test_delivers_what_consumer_produces_to_consumer_of_that_topic
@@ -45,8 +45,8 @@ class SpecConsumerRoutingTest < Minitest::Test
     @consumer = forwarding
     @karafka.produce('{"n":1}', topic: "test_topic")
 
-    assert_nil @target.messages
-    assert_nil other_group.messages
+    assert_empty @target.messages
+    assert_empty other_group.messages
   end
 
   def test_delivers_message_without_consumer_group_to_consumer_of_shared_topic
@@ -55,7 +55,7 @@ class SpecConsumerRoutingTest < Minitest::Test
     @karafka.produce('{"n":1}', topic: "test_topic")
 
     assert_equal [{ "n" => 1 }], @consumer.messages.map(&:payload)
-    assert_nil other_group.messages
+    assert_empty other_group.messages
   end
 
   def test_delivers_message_for_consumers_topic_when_consumer_is_not_karafka_consumer

@@ -59,3 +59,10 @@ Karafka::App.routes.draw do
     consumer TransactionalMarkingConsumer
   end
 end
+
+Karafka::App.routes.draw do
+  topic :periodic_topic do
+    consumer BatchSizeConsumer
+    periodic_job(true)
+  end
+end
