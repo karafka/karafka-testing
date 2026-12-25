@@ -12,11 +12,12 @@ class BatchSizeConsumer < Karafka::BaseConsumer
     @batch_sizes << messages.size
   end
 
-  # Public here (private in BaseConsumer) so a spec can call each hook directly.
   def tick
     @batch_sizes << messages.size
   end
 
+  # eofed, revoked and shutdown are private in BaseConsumer. They are public here so a spec
+  # can call each one directly.
   def eofed
     @batch_sizes << messages.size
   end

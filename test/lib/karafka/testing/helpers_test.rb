@@ -188,7 +188,7 @@ describe_current do
 
     before do
       builder = stub("MessagesBuilder")
-      builder.expects(:call).with([], topic, 3, anything).returns(messages)
+      builder.expects(:call).with([], topic, 3, instance_of(Time)).returns(messages)
       stub_const("Karafka::Messages::Builders::Messages", builder)
     end
 
