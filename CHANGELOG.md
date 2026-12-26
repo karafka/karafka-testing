@@ -5,7 +5,8 @@
 - [Fix] Deliver messages produced to another consumer's topic, including with `produce_to`, to that consumer. A spec consumer (`subject(:consumer)` or `@consumer`) no longer drops them.
 - [Fix] Let a consumer produce to another consumer from inside `messages.each` in specs. It no longer loops forever on the messages it produces.
 - [Fix] Let a consumer produce to its own topic from inside `messages.each` in specs. It no longer loops forever on the messages it produces.
-- [Fix] Messages produced inside `consume` no longer appear in `messages` until the next consume.
+- [Fix] Let a consumer produce to its own topic from inside `#revoked` or `#shutdown` in specs. It no longer loops forever on the messages it produces.
+- [Fix] Messages produced inside `#consume`, `#revoked` or `#shutdown` no longer appear in `messages` until the hook returns.
 - [Fix] Give a spec consumer an empty `messages` batch before its first `produce`, as in a real run. A `#tick` that reads `messages` no longer fails with `NoMethodError`.
 
 ## 2.6.5 (2026-11-25)

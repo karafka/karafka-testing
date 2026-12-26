@@ -50,20 +50,21 @@ module Karafka
             message[:consumer_group].to_s == consumer.topic.consumer_group.name
         end
 
-        # Checks if a spec consumer is currently inside its `#consume`. Only consumers
-        # carrying `SpecConsumerConsume` are tracked.
+        # Checks if a spec consumer is currently inside a tracked hook (`#consume`,
+        # `#revoked` or `#shutdown`). Only consumers carrying `SpecConsumerConsume` are
+        # tracked.
         #
         # @param consumer_obj [Object] consumer reference
-        # @return [Boolean] true while the consumer's `#consume` runs
+        # @return [Boolean] true while a tracked hook of the consumer runs
         def karafka_consumer_consuming?(consumer_obj)
           consumer_obj.is_a?(SpecConsumerConsume) && !consumer_obj._karafka_batch_state.nil?
         end
 
         # Delivers a built message to the batch of a consumer. A consumer producing to its
-        # own topic from inside `consume` must not extend the batch it is iterating, as a
-        # real batch never grows during `consume`: the first such message detaches the batch
-        # from the array being iterated with one copy, later ones append to the copy. The
-        # consumer keeps reading the batch as fetched until `#consume` returns;
+        # own topic from inside a tracked hook must not extend the batch it is iterating, as
+        # a real batch never grows while the hook runs: the first such message detaches the
+        # batch from the array being iterated with one copy, later ones append to the copy.
+        # The consumer keeps reading the batch as fetched until the hook returns;
         # `karafka_batch_flush` then rebuilds its messages from the detached batch.
         #
         # @param consumer_obj [Karafka::BaseConsumer] consumer receiving the message
@@ -71,8 +72,8 @@ module Karafka
         # @param buffer [Array<Karafka::Messages::Message>] messages delivered to all consumers
         # @param karafka_message [Karafka::Messages::Message] message to deliver
         # @return [Array<Array>] the batch and the buffer the caller needs to keep
-        # @note Only a consumer carrying `SpecConsumerConsume` is tracked around `#consume`;
-        #   a consumer without the module is delivered to on the outside-`consume` path.
+        # @note Only a consumer carrying `SpecConsumerConsume` is tracked around its hooks;
+        #   a consumer without the module is delivered to on the outside-hook path.
         def karafka_batch_attach(consumer_obj, batch, buffer, karafka_message)
           if consumer_obj.is_a?(SpecConsumerConsume) &&
               consumer_obj._karafka_batch_state == :consuming
@@ -95,13 +96,13 @@ module Karafka
           [batch, buffer]
         end
 
-        # Rebuilds the messages of a consumer whose batch grew while it was inside
-        # `#consume`, so messages it produced to its own topic show up only after
-        # `#consume` returns, as in a real run. Does nothing when nothing was produced.
+        # Rebuilds the messages of a consumer whose batch grew while it was inside a
+        # tracked hook, so messages it produced to its own topic show up only after the
+        # hook returns, as in a real run. Does nothing when nothing was produced.
         # The batch partition is the one the first delivered message fixed, which the
         # consumer carries; `batch.first` can differ once the spec cleared the buffer.
         #
-        # @param consumer_obj [Karafka::BaseConsumer] consumer that just left `#consume`
+        # @param consumer_obj [Karafka::BaseConsumer] consumer that just left a tracked hook
         # @return [Karafka::Messages::Messages, nil] the rebuilt messages or nil when
         #   nothing was produced
         def karafka_batch_flush(consumer_obj)
