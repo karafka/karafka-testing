@@ -30,7 +30,7 @@ jobs:
       fail-fast: false
       matrix:
         ruby:
-          - '4.1.0-preview1'
+          - '4.1'
           - '4.0'
           - '3.4'
           - '3.3'
@@ -49,19 +49,19 @@ jobs:
 
       # The lockfile pins bundler 2.6.3 (BUNDLED WITH), which bundler auto-switches to and
       # which crashes on Ruby 4.1 (Pathname::SEPARATOR_PAT was removed), so resolve fresh
-      - name: Remove Gemfile.lock for preview Ruby
-        if: contains(matrix.ruby, 'preview')
+      - name: Remove Gemfile.lock for Ruby 4.1
+        if: startsWith(matrix.ruby, '4.1')
         run: rm -f Gemfile.lock
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        uses: ruby/setup-ruby@f884dc15baee04711bdc8ba045734660bee089a8 # v1.350.0
         with:
           ruby-version: ${{matrix.ruby}}
           bundler: 'latest'
 
       - name: Install latest bundler
         # Installing the latest bundler and RubyGems outside the lockfile is the point of this
-        # step: the lockfile pins bundler 2.6.3, which crashes on the preview Ruby (see above).
+        # step: the lockfile pins bundler 2.6.3, which crashes on Ruby 4.1 (see above).
         # zizmor: ignore[adhoc-packages]
         run: |
           gem install bundler --no-document
@@ -90,7 +90,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Set up Ruby
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        uses: ruby/setup-ruby@f884dc15baee04711bdc8ba045734660bee089a8 # v1.350.0
         with:
           ruby-version: '4.0.10'
           bundler-cache: true
@@ -109,7 +109,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Ruby
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        uses: ruby/setup-ruby@f884dc15baee04711bdc8ba045734660bee089a8 # v1.350.0
         with:
           ruby-version: '4.0.10'
           bundler-cache: true
@@ -126,7 +126,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Set up Ruby
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        uses: ruby/setup-ruby@f884dc15baee04711bdc8ba045734660bee089a8 # v1.350.0
         with:
           ruby-version: '4.0.10'
           bundler: 'latest'
@@ -146,7 +146,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Set up Ruby
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        uses: ruby/setup-ruby@f884dc15baee04711bdc8ba045734660bee089a8 # v1.350.0
         with:
           ruby-version: '4.0.10'
           bundler: 'latest'
@@ -166,7 +166,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Set up Ruby
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        uses: ruby/setup-ruby@f884dc15baee04711bdc8ba045734660bee089a8 # v1.350.0
         with:
           ruby-version: '4.0.10'
           bundler: 'latest'
@@ -188,7 +188,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Set up Ruby
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        uses: ruby/setup-ruby@f884dc15baee04711bdc8ba045734660bee089a8 # v1.350.0
         with:
           ruby-version: '4.0.10'
           bundler: 'latest'
