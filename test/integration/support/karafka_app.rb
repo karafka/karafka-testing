@@ -58,6 +58,10 @@ Karafka::App.routes.draw do
     consumer RevokedSelfProducingConsumer
   end
 
+  topic :eofed_self_producing_topic do
+    consumer EofedSelfProducingConsumer
+  end
+
   topic :consume_calling_shutdown_topic do
     consumer ConsumeCallingShutdownConsumer
   end

@@ -50,9 +50,9 @@ module Karafka
             message[:consumer_group].to_s == consumer.topic.consumer_group.name
         end
 
-        # Checks if a spec consumer is currently inside a tracked hook (`#consume`,
-        # `#revoked` or `#shutdown`). Only consumers carrying `SpecConsumerConsume` are
-        # tracked.
+        # Checks if a spec consumer is currently inside a tracked hook (`#consume`, `#eofed`,
+        # `#revoked`, `#shutdown` or Pro `#tick`). Only consumers carrying
+        # `SpecConsumerConsume` are tracked.
         #
         # @param consumer_obj [Object] consumer reference
         # @return [Boolean] true while a tracked hook of the consumer runs

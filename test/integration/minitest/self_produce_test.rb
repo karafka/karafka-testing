@@ -179,6 +179,29 @@ class SelfProduceTest < Minitest::Test
     assert_equal [0, 1], consumer.messages.map(&:offset)
   end
 
+  def test_eofed_finishes_and_does_not_extend_the_batch_being_iterated
+    consumer = @karafka.consumer_for(:eofed_self_producing_topic)
+    @karafka.produce('{"n":1}', topic: "eofed_self_producing_topic")
+    @karafka.produce('{"n":2}', topic: "eofed_self_producing_topic")
+
+    consumer.consume
+    consumer.eofed
+
+    assert_equal ['{"n":1}', '{"n":2}'], consumer.iterated_payloads
+    assert_equal 2, consumer.messages_size_after_loop
+  end
+
+  def test_eofed_keeps_produced_messages_visible_after_eofed
+    consumer = @karafka.consumer_for(:eofed_self_producing_topic)
+    @karafka.produce('{"n":1}', topic: "eofed_self_producing_topic")
+
+    consumer.consume
+    consumer.eofed
+
+    assert_equal ['{"n":1}', 'retry-{"n":1}'], consumer.messages.map(&:raw_payload)
+    assert_equal [0, 1], consumer.messages.map(&:offset)
+  end
+
   def test_consume_calling_shutdown_keeps_the_tracking_and_does_not_extend_the_batch
     consumer = @karafka.consumer_for(:consume_calling_shutdown_topic)
     @karafka.produce('{"n":1}', topic: "consume_calling_shutdown_topic")

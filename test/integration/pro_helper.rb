@@ -66,3 +66,37 @@ Karafka::App.routes.draw do
     periodic_job(true)
   end
 end
+
+class TickSelfProducingConsumer < Karafka::BaseConsumer
+  # Bound the iteration so a batch that grows while iterated fails the spec instead of
+  # hanging it
+  MAX_ITERATIONS = 10
+
+  attr_reader :iterated_payloads, :messages_size_after_loop
+
+  def initialize
+    super
+    @iterated_payloads = []
+  end
+
+  def consume
+  end
+
+  def tick
+    messages.each do |message|
+      raise "self-produce loop in tick" if @iterated_payloads.size >= MAX_ITERATIONS
+
+      @iterated_payloads << message.raw_payload
+      producer.produce_sync(topic: topic.name, payload: "retry-#{message.raw_payload}")
+    end
+
+    @messages_size_after_loop = messages.size
+  end
+end
+
+Karafka::App.routes.draw do
+  topic :tick_self_producing_topic do
+    consumer TickSelfProducingConsumer
+    periodic_job(true)
+  end
+end

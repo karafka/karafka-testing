@@ -18,6 +18,11 @@ describe_current do
         raise "boom" if @raises
       end
 
+      def eofed
+        @seen << _karafka_batch_state
+        raise "boom" if @raises
+      end
+
       def revoked
         @seen << _karafka_batch_state
         raise "boom" if @raises
@@ -73,6 +78,36 @@ describe_current do
 
     assert_equal [:consuming, :consuming], consumer.seen
     assert_nil consumer._karafka_batch_state
+  end
+
+  it "tracks the batch state for the duration of eofed" do
+    assert_nil consumer._karafka_batch_state
+
+    consumer.eofed
+
+    assert_equal [:consuming], consumer.seen
+    assert_nil consumer._karafka_batch_state
+  end
+
+  it "clears the batch state when eofed raises" do
+    consumer.raises = true
+
+    assert_raises(RuntimeError) { consumer.eofed }
+
+    assert_nil consumer._karafka_batch_state
+  end
+
+  it "flushes the detached batch when eofed returns" do
+    Karafka::Testing::Helpers.expects(:karafka_batch_flush).with(consumer)
+
+    consumer.eofed
+  end
+
+  it "flushes the detached batch when eofed raises" do
+    consumer.raises = true
+    Karafka::Testing::Helpers.expects(:karafka_batch_flush).with(consumer)
+
+    assert_raises(RuntimeError) { consumer.eofed }
   end
 
   it "tracks the batch state for the duration of revoked" do

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "karafka/testing/pro/spec_offset_metadata"
+require "karafka/testing/pro/spec_tick"
 
 module Karafka
   module Testing
@@ -10,7 +11,8 @@ module Karafka
       module Injector
         # Pro spec extensions with the topic predicate that enables each of them
         EXTENSIONS = {
-          SpecOffsetMetadata => :offset_metadata?
+          SpecOffsetMetadata => :offset_metadata?,
+          SpecTick => :periodic_job?
         }.freeze
 
         private_constant :EXTENSIONS
