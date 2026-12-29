@@ -2,8 +2,9 @@
 
 describe_current do
   let(:consumer) { Object.new }
-  let(:topic) { stub(offset_metadata?: offset_metadata) }
+  let(:topic) { stub(offset_metadata?: offset_metadata, periodic_job?: periodic_job) }
   let(:offset_metadata) { true }
+  let(:periodic_job) { true }
 
   context "when Pro is not loaded" do
     before { Karafka.stubs(:pro?).returns(false) }
@@ -12,6 +13,7 @@ describe_current do
       Karafka::Testing::Pro::Injector.inject(consumer, topic)
 
       refute_includes consumer.singleton_class.ancestors, Karafka::Testing::Pro::SpecOffsetMetadata
+      refute_includes consumer.singleton_class.ancestors, Karafka::Testing::Pro::SpecTick
     end
   end
 
@@ -22,6 +24,7 @@ describe_current do
       Karafka::Testing::Pro::Injector.inject(consumer, topic)
 
       assert_includes consumer.singleton_class.ancestors, Karafka::Testing::Pro::SpecOffsetMetadata
+      assert_includes consumer.singleton_class.ancestors, Karafka::Testing::Pro::SpecTick
     end
 
     context "when the topic does not use offset metadata" do
@@ -31,6 +34,16 @@ describe_current do
         Karafka::Testing::Pro::Injector.inject(consumer, topic)
 
         refute_includes consumer.singleton_class.ancestors, Karafka::Testing::Pro::SpecOffsetMetadata
+      end
+    end
+
+    context "when the topic does not use periodic jobs" do
+      let(:periodic_job) { false }
+
+      it "does not prepend the tick extension" do
+        Karafka::Testing::Pro::Injector.inject(consumer, topic)
+
+        refute_includes consumer.singleton_class.ancestors, Karafka::Testing::Pro::SpecTick
       end
     end
   end

@@ -2,9 +2,10 @@
 
 module Karafka
   module Testing
-    # Tracks the batch of a spec consumer around its `#consume`, `#revoked` and `#shutdown`,
-    # so the helpers do not grow the batch the consumer is iterating when it produces to its
-    # own topic. In a real run a produced message never joins the batch being consumed.
+    # Tracks the batch of a spec consumer around its `#consume`, `#eofed`, `#revoked` and
+    # `#shutdown`, so the helpers do not grow the batch the consumer is iterating when it
+    # produces to its own topic. In a real run a produced message never joins the batch being
+    # consumed.
     module SpecConsumerConsume
       # Batch state for the outermost tracked hook: `:consuming` while the hook runs and
       # its batch is still the array being iterated, `:detached` once the helpers moved the
@@ -19,6 +20,12 @@ module Karafka
       # Tracks the batch for the duration of `#consume` and, when it returns, delivers the
       # messages produced to the own topic to the consumer batch
       def consume
+        _karafka_track_batch { super }
+      end
+
+      # Tracks the batch for the duration of `#eofed` and, when it returns, delivers the
+      # messages produced to the own topic to the consumer batch
+      def eofed
         _karafka_track_batch { super }
       end
 
