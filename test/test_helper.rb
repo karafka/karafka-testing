@@ -22,6 +22,8 @@ end
 
 coverage = !ENV.key?("GITHUB_WORKFLOW")
 coverage = true if ENV["GITHUB_COVERAGE"] == "true"
+# Coverage runs only on Ruby 4.1. The Gemfile does not install SimpleCov on other versions
+coverage = false unless RUBY_ENGINE == "ruby" && RUBY_VERSION.start_with?("4.1.")
 
 if coverage
   require "simplecov"
@@ -39,11 +41,8 @@ if coverage
 
     merge_timeout 600
 
-    # JRuby counts multi-line chains on their last line and has no branch coverage
-    if RUBY_ENGINE == "ruby"
-      enable_coverage :branch
-      minimum_coverage line: 100, branch: 100
-    end
+    enable_coverage :branch
+    minimum_coverage line: 100, branch: 100
   end
 end
 
